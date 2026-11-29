@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 import {
   Activity,
@@ -26,18 +25,15 @@ export function GridPulseLogo({ compact = false }: { compact?: boolean }) {
       <div className="logo-mark" aria-hidden="true">
         <span className="logo-mark__node logo-mark__node--a" />
         <span className="logo-mark__node logo-mark__node--b" />
-        <Activity className="relative z-10 size-[19px] text-[var(--gp-cyan)] drop-shadow-[0_0_7px_rgba(227,83,54,0.4)]" strokeWidth={2.2} />
+        <Activity className="relative z-10 size-[24px] text-[var(--gp-cyan)]" strokeWidth={2.2} />
       </div>
       {!compact && (
         <div className="min-w-0">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[16px] font-semibold tracking-[-0.035em] text-[var(--gp-text)]">GRIDPULSE</span>
-            <span className="border border-cyan-300/20 bg-cyan-300/[0.06] px-1.5 py-0.5 font-mono text-[7px] font-bold tracking-[0.18em] text-[var(--gp-cyan)]">
-              NOC
-            </span>
+            <span className="brand-name">GridPulse</span>
           </div>
           <p className="mt-0.5 truncate text-[8px] font-medium uppercase tracking-[0.2em] text-[#6f8292]">
-            Energy operations
+            Smart energy
           </p>
         </div>
       )}
@@ -57,7 +53,7 @@ export function Card({ children, className, hover = false, delay = 0 }: CardProp
 
   return (
     <motion.section
-      initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reducedMotion ? 0 : 0.28, delay: reducedMotion ? 0 : delay, ease: [0.22, 1, 0.36, 1] }}
       whileHover={hover && !reducedMotion ? { y: -1, borderColor: "rgba(227, 83, 54, 0.32)" } : undefined}
@@ -94,35 +90,9 @@ export function SectionHeader({ title, eyebrow, description, action, className }
   );
 }
 
-function AnimatedNumber({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  const [display, setDisplay] = useState(0);
-  const reducedMotion = useReducedMotion();
-  const frame = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    const startedAt = performance.now();
-    const duration = 850;
-    const tick = (now: number) => {
-      const progress = Math.min((now - startedAt) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(value * eased);
-      if (progress < 1) frame.current = requestAnimationFrame(tick);
-    };
-
-    frame.current = requestAnimationFrame(tick);
-    return () => {
-      if (frame.current !== null) cancelAnimationFrame(frame.current);
-    };
-  }, [reducedMotion, value]);
-
-  return <>{formatNumber(reducedMotion ? value : display, decimals)}</>;
-}
-
 type StatCardProps = {
   label: string;
-  value: number;
+  value?: number;
   prefix?: string;
   suffix?: string;
   decimals?: number;
@@ -174,7 +144,7 @@ export function StatCard({
       hover
       delay={delay}
       className={cn(
-        "group relative min-h-[140px] overflow-hidden border-t-[var(--gp-border-strong)] p-4",
+        "metric-card group relative min-h-[140px] overflow-hidden border-t-[var(--gp-border-strong)] p-4",
         featured && "border-[var(--gp-primary)]/25 bg-[linear-gradient(135deg,rgba(227,83,54,0.075),rgba(18,11,9,0.97)_60%)]",
       )}
     >
@@ -188,7 +158,7 @@ export function StatCard({
       <div className="relative mt-4 flex items-end gap-2">
         <p className="telemetry-number text-[25px] font-semibold leading-none text-[var(--gp-text)]">
           {prefix}
-          <AnimatedNumber value={value} decimals={decimals} />
+          {value === undefined ? "—" : formatNumber(value, decimals)}
           <span className="ml-1 text-xs font-medium tracking-normal text-[#7e909f]">{suffix}</span>
         </p>
       </div>
@@ -200,11 +170,6 @@ export function StatCard({
           </span>
         )}
         <span className="truncate text-[#607585]">{helper}</span>
-      </div>
-      <div className="absolute inset-x-4 bottom-0 flex h-4 items-end gap-1 opacity-35" aria-hidden="true">
-        {[38, 54, 43, 72, 58, 82, 64, 76].map((height, index) => (
-          <span key={index} className={cn("flex-1 bg-current", toneStyles[tone].split(" ").find((token) => token.startsWith("text-")))} style={{ height: `${height}%` }} />
-        ))}
       </div>
     </Card>
   );
@@ -421,7 +386,7 @@ export function EmptyState({
       <div className="technical-cut grid size-12 place-items-center rounded-[3px] border border-[var(--gp-border-strong)] bg-[var(--gp-surface-3)] text-[var(--gp-text-muted)]">
         <Icon className="size-5" />
       </div>
-      <h3 className="mt-4 text-sm font-semibold text-white">{title}</h3>
+      <h3 className="mt-4 text-sm font-semibold text-[var(--gp-text)]">{title}</h3>
       <p className="mt-1 max-w-sm text-xs leading-5 text-zinc-500">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>

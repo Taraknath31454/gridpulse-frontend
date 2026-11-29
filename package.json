@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint app components lib tests next.config.ts eslint.config.mjs postcss.config.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:security": "node --test tests/auth-client.test.mjs"
   },
   "dependencies": {
     "framer-motion": "^13.1.1",

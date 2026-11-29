@@ -6,12 +6,19 @@ import {
   mockMeterService,
   mockReportService,
 } from "@/lib/services/mock/mock-domain-services";
+import { apiGridPulseServices } from "@/lib/services/api";
 
-// Swap this bundle for API service adapters after the API Gateway is introduced.
-export const gridPulseServices: GridPulseServices = {
+const mockGridPulseServices: GridPulseServices = {
   meters: mockMeterService,
   consumption: mockConsumptionService,
   alerts: mockAlertService,
   anomalies: mockAnomalyService,
   reports: mockReportService,
 };
+
+// Set NEXT_PUBLIC_DATA_MODE=api in .env.local to use the real GridPulse backend.
+// Any other value (or omitted) falls back to the mock adapter.
+export const gridPulseServices: GridPulseServices =
+  process.env.NEXT_PUBLIC_DATA_MODE === "api"
+    ? apiGridPulseServices
+    : mockGridPulseServices;

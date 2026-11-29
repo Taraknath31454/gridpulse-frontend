@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.git/
+.qa/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+*.log
+npm-debug.log*
+.idea/
+.vscode/
+Dockerfile
+.dockerignore
+README.md
+AGENTS.md
+CLAUDE.md

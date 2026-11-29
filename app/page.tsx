@@ -1,63 +1,45 @@
+﻿"use client";
+
 import Link from "next/link";
-import { ArrowRight, CalendarDays, RadioTower } from "lucide-react";
-import {
-  AnomalyTimeline,
-  EnergyDistribution,
-  GridHealthIndex,
-  LiveDemandPanel,
-  LiveGridTopology,
-  OperationalInsights,
-  RecentAlertPanel,
-  SystemEventStream,
-  SystemStatusHero,
-  TelemetryRail,
-} from "@/components/control-room";
+import { useState } from "react";
+import { ArrowUpRight, Bell, Layers, RadioTower, Zap } from "lucide-react";
+import { Card, EmptyState, LoadingState, StatCard } from "@/components/ui";
+import { EnergyChart, MeterStatusChart, PowerChart } from "@/components/energy-charts";
+import { Badge, DataError, dateTime, RefreshButton } from "@/components/data-feedback";
+import { useApiResource } from "@/lib/hooks/use-api-resource";
+import { energyService } from "@/lib/services/api/energy-service";
+import { latestReadings } from "@/lib/energy-data";
 
 export default function OverviewPage() {
+  const meters = useApiResource(energyService.meters, 30000);
+  const usage = useApiResource(energyService.readings, 30000);
+  const alerts = useApiResource(energyService.alerts, 30000);
+  const [selected, setSelected] = useState("");
+  const meterIds = [...new Set(usage.data?.map((reading) => reading.meterId) ?? [])].sort();
+  const selectedId = meterIds.includes(selected) ? selected : meterIds[0] ?? "";
+  const readings = usage.data?.filter((reading) => reading.meterId === selectedId) ?? [];
+  const recentAlerts = [...(alerts.data ?? [])].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)).slice(0, 4);
+  const refresh = () => { meters.refresh(); usage.refresh(); alerts.refresh(); };
   return (
-    <div className="dashboard-stage w-full max-w-full space-y-4 sm:space-y-5">
-      <div className="relative flex flex-col gap-4 border-b border-[var(--gp-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <span className="absolute -bottom-px left-0 h-px w-28 bg-[var(--gp-cyan)] shadow-[0_0_12px_rgba(34,217,238,0.35)]" />
-        <div>
-          <p className="technical-label flex items-center gap-2 text-[var(--gp-cyan)]"><span className="h-px w-5 bg-[var(--gp-cyan)]" />Night operations / Live overview</p>
-          <h2 className="mt-2 text-xl font-semibold tracking-[-0.03em] text-[var(--gp-text)] sm:text-2xl">GridPulse Control Center</h2>
-          <p className="mt-1.5 max-w-2xl text-xs leading-5 text-[var(--gp-text-muted)]">Infrastructure health, energy flow, meter connectivity and abnormal behavior across the campus grid.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex h-8 items-center gap-2 border border-[var(--gp-border)] bg-[var(--gp-surface-1)]/70 px-3 font-mono text-[8px] uppercase tracking-[0.1em] text-[var(--gp-text-muted)]"><CalendarDays className="size-3 text-[var(--gp-cyan)]" />26 AUG 2026 · IST</span>
-          <Link href="/grid-monitor" className="technical-cut inline-flex h-8 items-center gap-2 rounded-[3px] border border-cyan-200/50 bg-[var(--gp-cyan)] px-3 text-[8px] font-bold uppercase tracking-[0.12em] text-[#021015] transition hover:bg-[var(--gp-cyan-bright)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/70"><RadioTower className="size-3" />Open grid monitor</Link>
-        </div>
+    <div className="page-stack">
+      <div className="page-heading"><div><h2>Energy overview</h2><p>Your meters, recorded energy and alerts. Refreshes every 30 seconds while visible.</p></div><RefreshButton onClick={refresh} loading={meters.loading || usage.loading || alerts.loading} /></div>
+      {meters.error && <DataError message={`Meters: ${meters.error}`} retry={meters.refresh} />}
+      {usage.error && <DataError message={`Usage: ${usage.error}`} retry={usage.refresh} />}
+      {alerts.error && <DataError message={`Alerts: ${alerts.error}`} retry={alerts.refresh} />}
+      <div className="kpi-grid">
+        <StatCard label="Meters" value={meters.data?.length} helper={meters.data ? `${meters.data.filter((meter) => meter.status === "ONLINE").length} online · ${meters.data.filter((meter) => meter.status === "OFFLINE").length} offline` : "Awaiting meter data"} icon={RadioTower} tone="emerald" />
+        <StatCard label="Latest recorded power" value={usage.data?.length ? latestReadings(usage.data).reduce((sum, item) => sum + item.powerKw, 0) : undefined} suffix="kW" decimals={2} helper="Latest sample per meter · times may differ" icon={Zap} tone="blue" />
+        <StatCard label="Recorded energy" value={usage.data?.reduce((sum, item) => sum + item.energyKwh, 0)} suffix="kWh" decimals={2} helper="All stored interval readings" icon={Layers} tone="emerald" />
+        <StatCard label="Open alerts" value={alerts.data?.filter((alert) => alert.status !== "RESOLVED").length} helper="Unresolved incidents" icon={Bell} tone="amber" />
       </div>
-
-      <SystemStatusHero />
-
-      <div className="grid gap-4 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-7"><LiveGridTopology /></div>
-        <div className="min-w-0 xl:col-span-5"><LiveDemandPanel /></div>
+      <div className="overview-charts">
+        <Card className="chart-panel"><div className="panel-heading"><div><h3>Power consumption <span>kW</span></h3><p>Recorded samples · local time</p></div><label className="sr-only" htmlFor="power-meter">Power chart meter</label><select id="power-meter" className="compact-select" value={selectedId} onChange={(event) => setSelected(event.target.value)} disabled={!meterIds.length}>{meterIds.length ? meterIds.map((id) => <option key={id}>{id}</option>) : <option value="">No readings</option>}</select></div>{usage.loading ? <LoadingState label="Loading readings…" /> : usage.error ? <EmptyState title="Readings unavailable" description="Use Retry above to reconnect." /> : <PowerChart readings={readings} />}</Card>
+        <Card className="chart-panel"><div className="panel-heading"><div><h3>Meter status distribution</h3><p>Current registered meter status</p></div></div>{meters.loading ? <LoadingState label="Loading meters…" /> : meters.error ? <EmptyState title="Meter status unavailable" description="Use Retry above to reconnect." /> : <MeterStatusChart meters={meters.data ?? []} />}</Card>
       </div>
-
-      <TelemetryRail />
-
-      <div className="flex items-center gap-3 pt-1"><span className="technical-label text-[var(--gp-text-muted)]">Analysis channel</span><span className="h-px flex-1 bg-[var(--gp-border)]" /><span className="font-mono text-[8px] text-[var(--gp-cyan)]">AUTO / 15S</span></div>
-
-      <div className="grid gap-4 xl:grid-cols-12">
-        <div className="xl:col-span-5"><AnomalyTimeline /></div>
-        <div className="xl:col-span-3"><GridHealthIndex /></div>
-        <div className="xl:col-span-4"><EnergyDistribution /></div>
+      <div className="overview-bottom">
+        <Card className="chart-panel"><div className="panel-heading"><div><h3>Energy usage <span>kWh</span></h3><p>All meters · interval energy by UTC day</p></div><Link href="/reports" className="text-link">Reports<ArrowUpRight size={14} /></Link></div>{usage.loading ? <LoadingState label="Loading energy…" /> : usage.error ? <EmptyState title="Energy data unavailable" description="Use Retry above to reconnect." /> : <EnergyChart readings={usage.data ?? []} />}</Card>
+        <Card className="chart-panel"><div className="panel-heading"><div><h3>Recent alerts</h3><p>Latest recorded incidents</p></div><Link href="/alerts" className="text-link">View all<ArrowUpRight size={14} /></Link></div>{alerts.loading ? <LoadingState label="Loading alerts…" /> : alerts.error ? <EmptyState title="Alerts unavailable" description="Use Retry above to reconnect." /> : recentAlerts.length ? <div className="recent-alerts">{recentAlerts.map((alert) => <Link href="/alerts" key={alert.id} className="recent-alert"><span className={`alert-dot severity-${alert.severity.toLowerCase()}`} /><div><div className="recent-alert-title"><strong>{alert.type.replaceAll("_", " ").toLowerCase()}</strong><Badge value={alert.severity} /></div><p>{alert.description}</p><small>{alert.meterId} · {dateTime(alert.timestamp)}</small></div></Link>)}</div> : <EmptyState title="No alerts recorded" description="New incidents will appear here." />}</Card>
       </div>
-
-      <div className="flex items-center gap-3 pt-1"><span className="technical-label text-[var(--gp-text-muted)]">Incident awareness</span><span className="h-px flex-1 bg-[var(--gp-border)]" /><span className="font-mono text-[8px] text-[var(--gp-red)]">02 CRITICAL</span></div>
-
-      <div className="grid gap-4 xl:grid-cols-12">
-        <div className="xl:col-span-5"><RecentAlertPanel /></div>
-        <div className="xl:col-span-4"><OperationalInsights /></div>
-        <div className="xl:col-span-3"><SystemEventStream /></div>
-      </div>
-
-      <footer className="flex flex-col gap-3 border-t border-[var(--gp-border)] py-3 font-mono text-[8px] uppercase tracking-[0.12em] text-[var(--gp-text-muted)] sm:flex-row sm:items-center sm:justify-between">
-        <span>Frontend demonstration · Mock telemetry · 15 second cadence</span>
-        <Link href="/system" className="inline-flex items-center gap-1.5 text-[var(--gp-text-secondary)] transition hover:text-[var(--gp-cyan)]">View SOA service readiness <ArrowRight className="size-3" /></Link>
-      </footer>
     </div>
   );
 }

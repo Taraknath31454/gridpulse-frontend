@@ -1,34 +1,25 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
+import { LoginGate } from "@/components/login-gate";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: {
-    default: "GridPulse · Night Operations",
+    default: "GridPulse · Smart Energy Monitoring",
     template: "%s · GridPulse",
   },
-  description: "Industrial smart-grid telemetry, energy intelligence, anomaly detection and incident monitoring control center.",
+  description: "Meter management, recorded energy usage, reports and alerts in one secure workspace.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="min-h-full bg-[var(--gp-bg)] text-[var(--gp-text)]">
-        <AppShell>{children}</AppShell>
+        <ThemeProvider><LoginGate><AppShell>{children}</AppShell></LoginGate></ThemeProvider>
       </body>
     </html>
   );

@@ -9,7 +9,7 @@ export default function NotFound() {
         <RadioTower className="size-6" />
       </div>
       <p className="mt-5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#4DA8FF]">Signal 404</p>
-      <h2 className="mt-2 text-xl font-semibold tracking-tight text-white">Workspace not found</h2>
+      <h2 className="mt-2 text-xl font-semibold tracking-tight text-[var(--gp-text)]">Workspace not found</h2>
       <p className="mt-2 max-w-md text-sm leading-6 text-[#718493]">This GridPulse operations module does not exist or may have moved.</p>
       <Link href="/" className="mt-6 inline-flex h-10 items-center gap-2 rounded-md border border-[#F6B73C]/50 bg-[#F6B73C] px-4 text-sm font-semibold text-[#101820] transition hover:bg-[#ffc95f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F6B73C]/70">
         <ArrowLeft className="size-4" /> Return to dashboard
